@@ -28,14 +28,16 @@ matched by name alone, and `transitive_calls` between two functions it must alre
   functions (class attributes, or `__init__` when the scan skipped dunder methods, its default) hits the
   class instead, and so does a range in `__init__`: every caller with an `INSTANTIATES` edge to that
   class is at distance 1; a test among them is in `tests` with `found_by` `call` at distance 1. A
-  `File` caller (module-level code) is listed but not walked further.
+  `File` caller (module-level code) is listed but not walked further; one in a test file is listed in
+  `tests` with `kind` `module`, since every test in that file shares its setup.
 - **The tool returns one object:**
   - `affected`: production functions and modules, each once at its shortest distance, with `name`,
     `file`, `line`, `kind` (`function` or `module`; a module's `name` is its path), `distance`, and
     `possible_callers`, the count of unresolved calls (`ReferenceFunction`) with the same simple name,
     as in `uncalled_functions`; a module row has `line` 0 and `possible_callers` 0. Ordered by distance,
     then file, then line.
-  - `tests`: test functions, each once, with `name`, `file`, `line`, `distance` and `found_by`, taken
+  - `tests`: test functions and test-file modules, each once, with `name`, `file`, `line`, `kind`,
+    `distance` and `found_by`, taken
     from the first of these ways that finds it: `changed` (a range hit it; distance 0), `call` (the walk
     reached it, helpers included; its walk distance), or the method of a `TESTS` edge to an affected
     function (one more than that function's distance, the nearest if several). Ordered by distance, then

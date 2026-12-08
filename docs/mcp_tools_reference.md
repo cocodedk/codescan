@@ -308,11 +308,11 @@ Lists cycles of project files that import each other. The scan records `(:File)-
 **Description:**
 Lists what a change can break: the functions that call the changed code, directly or through other functions, and the tests that cover them. You give the changed line ranges in `changes`. Each range is matched to the defined functions whose lines overlap it. A decorator counts as part of the function it decorates, and an outer function and an inner one can both match. A range inside a class but outside all of its methods, or inside its `__init__`, matches the class, so whatever creates that class is at distance 1.
 
-From the matched code, the tool follows calls backwards, one caller at a time, using the calls CodeScan recorded and never the name alone. It passes through test helpers too. Code at the top level of a file (outside any function) is not followed further, and is listed as a `module` row only for files that are not tests.
+From the matched code, the tool follows calls backwards, one caller at a time, using the calls CodeScan recorded and never the name alone. It passes through test helpers too. Code at the top level of a file (outside any function) is listed, but the tool does not look for its callers. In a test file, top-level code is usually setup that every test in the file uses, such as `app = create_app()`, so the tool lists the whole test file in `tests`.
 
 The result has four parts:
 - `affected`: the non-test functions and modules that reach the change, each listed once. `distance` is the number of calls between the row and the changed code (0 is the changed function itself), and each row shows its shortest distance. `possible_callers` counts calls to a function of the same name that CodeScan could not link to a definition.
-- `tests`: the test functions. `found_by` says why a test is listed: `changed` (a changed range is inside the test), `call` (the walk reached it through calls), or the way CodeScan linked the test to an affected function, such as `naming_pattern` (the test's name matches the function's). A linked test is one step further than the function it covers.
+- `tests`: the test functions that reach the change, and any test file whose top-level setup reaches it. `kind` is `function` for a test function and `module` for a whole test file. `found_by` says why a test is listed: `changed` (a changed range is inside the test), `call` (the walk reached it through calls), or the way CodeScan linked the test to an affected function, such as `naming_pattern` (the test's name matches the function's). A linked test is one step further than the function it covers.
 - `unmatched`: the ranges that match no function or class.
 - `truncated`: true when `max_depth` stopped the search while callers remained, or when `limit` shortened a list.
 
@@ -329,7 +329,7 @@ The result is a minimum. CodeScan follows only calls it is sure of, so a row wit
     {"name": "main.py", "file": "main.py", "line": 0, "kind": "module", "distance": 2, "possible_callers": 0}
   ],
   "tests": [
-    {"name": "test_c", "file": "tests/test_m.py", "line": 3, "distance": 1, "found_by": "naming_pattern"}
+    {"name": "test_c", "file": "tests/test_m.py", "line": 3, "kind": "function", "distance": 1, "found_by": "naming_pattern"}
   ],
   "unmatched": [],
   "truncated": false
