@@ -20,9 +20,9 @@ TEST_FUNCTION_PREFIXES = os.getenv("TEST_FUNCTION_PREFIXES", "test_").split(",")
 TEST_CLASS_PATTERNS = os.getenv("TEST_CLASS_PATTERNS", "Test*,*Test").split(",")
 
 # Directories to ignore during analysis
-IGNORE_DIRS = [
-    '.git', '__pycache__', 'drp_venv', 'venv', '.venv', 'node_modules', 'build', 'dist', '.cache', '.next', 'coverage',
-]
+IGNORE_DIRS = ['.git', '__pycache__', 'drp_venv', 'venv', '.venv', 'node_modules', 'build', 'dist', '.cache']
+# Next.js build output and test coverage reports, ignored as well when a scan reads JavaScript or TypeScript
+JS_IGNORE_DIRS = ['.next', 'coverage']
 
 # Set of built-in functions to ignore
 BUILTIN_FUNCTIONS = set(dir(builtins))
@@ -91,6 +91,7 @@ INIT_METHOD = "__init__"  # a range in a class's __init__ changes the class too
 LANGUAGE_PYTHON = "python"
 LANGUAGE_JAVASCRIPT = "javascript"
 LANGUAGE_TYPESCRIPT = "typescript"
+LANGUAGES = (LANGUAGE_PYTHON, LANGUAGE_JAVASCRIPT, LANGUAGE_TYPESCRIPT)  # what a scan reads unless told fewer
 PYTHON_EXTENSIONS = (".py",)
 # The tree-sitter grammar that reads each JavaScript and TypeScript extension, in this order, and the files skipped
 GRAMMAR_JAVASCRIPT = "javascript"

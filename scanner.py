@@ -12,7 +12,6 @@ import os
 from neo4j import GraphDatabase
 
 from codescan_lib import (
-    IGNORE_DIRS,
     NEO4J_PASSWORD,
     # Constants
     NEO4J_URI,
@@ -27,6 +26,8 @@ from codescan_lib import (
     clear_database,
     print_db_info,
 )
+from codescan_lib.constants import LANGUAGES
+from codescan_lib.languages import chosen_languages, ignored_dirs
 
 
 def main() -> None:
@@ -55,6 +56,9 @@ def main() -> None:
     parser.add_argument('--test-classes', dest='test_classes',
                         default=','.join(test_class_patterns),
                         help='Comma-separated list of test class patterns')
+    parser.add_argument('--languages', dest='languages',
+                        default=','.join(LANGUAGES),
+                        help=f"Languages to scan, separated by commas: {', '.join(LANGUAGES)} (default: all)")
 
     # Output options
     parser.add_argument('--quiet', dest='quiet', action='store_true',
@@ -63,6 +67,10 @@ def main() -> None:
                         help='Increase output verbosity')
 
     args = parser.parse_args()
+    try:
+        languages = chosen_languages(args.languages)
+    except ValueError as error:
+        parser.error(str(error))
 
     # Determine verbosity level
     verbose = args.verbose and not args.quiet
@@ -86,7 +94,7 @@ def main() -> None:
 
     # Print basic info unless quiet mode is enabled
     if not quiet:
-        print(f"Ignoring directories: {', '.join(IGNORE_DIRS)}")
+        print(f"Ignoring directories: {', '.join(ignored_dirs(languages))}")
         print(f"Connected to Neo4j at {NEO4J_URI}")
         print(f"Analyzing project at {project_dir}")
 
@@ -108,7 +116,8 @@ def main() -> None:
             project_dir,
             session,
             custom_patterns=custom_patterns,
-            verbose=verbose
+            verbose=verbose,
+            languages=languages,
         )
 
         # Print statistics summary

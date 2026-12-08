@@ -1,5 +1,6 @@
 import ast
 import os
+from collections.abc import Collection
 from typing import Any
 
 from neo4j import Session
@@ -10,8 +11,8 @@ from .constants import (
     FILE_TYPE_EXAMPLE,
     FILE_TYPE_PRODUCTION,
     FILE_TYPE_TEST,
-    IGNORE_DIRS,
     LANGUAGE_PYTHON,
+    LANGUAGES,
 )
 from .coverage_links import link_tests
 from .db_operations import ensure_indexes, link_file_contents, write_file_node
@@ -19,7 +20,7 @@ from .definition_writes import DefinitionWriter
 from .graph_batch import GraphBatch
 from .import_edges import resolve_imports
 from .js_analyzer import analyze_js
-from .languages import is_scanned, language_of
+from .languages import ignored_dirs, is_scanned, language_of
 from .relationships import count_unresolved, resolve_calls
 from .stats_collector import StatsCollector
 from .utils import (
@@ -122,6 +123,7 @@ def analyze_directory(
     custom_patterns: dict[str, Any] | None = None,
     verbose: bool = False,
     skip_dunder_methods: bool = True,
+    languages: Collection[str] = LANGUAGES,
 ) -> StatsCollector:
     """
     Recursively analyze the Python, JavaScript and TypeScript files in a directory and its subdirectories.
@@ -129,16 +131,18 @@ def analyze_directory(
     Args:
         directory: Directory to scan
         session: Neo4j database session
-        ignore_dirs: List of directory names to ignore (defaults to IGNORE_DIRS)
+        ignore_dirs: List of directory names to ignore (defaults to ignored_dirs(languages))
         custom_patterns: Dictionary with custom test detection patterns
         verbose: Whether to print verbose output during scanning
         skip_dunder_methods: Whether to skip dunder methods (default: True)
+        languages: The languages to read (default: every language); a file in any other is not
+            read and does not count in the statistics
 
     Returns:
         Statistics collector with information about the analysis
     """
     if ignore_dirs is None:
-        ignore_dirs = IGNORE_DIRS
+        ignore_dirs = ignored_dirs(languages)
 
     stats = StatsCollector(verbose=verbose)
     ensure_indexes(session)
@@ -151,7 +155,7 @@ def analyze_directory(
     for root, dirs, files in os.walk(directory):
         # Modify dirs in-place to avoid traversing ignored directories
         dirs[:] = [d for d in dirs if d not in ignore_dirs]
-        scanned_files += [os.path.join(root, f) for f in files if is_scanned(f)]
+        scanned_files += [os.path.join(root, f) for f in files if is_scanned(f, languages)]
 
     for full_path in tqdm(scanned_files, desc="Analyzing files", unit="file"):
         analyze_file(
