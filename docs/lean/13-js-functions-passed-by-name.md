@@ -21,8 +21,8 @@ without `possible_callers` warning about it. Starts from `main` after spec 12 is
   edge and a reference to that file's default export, so `lazy(() => import('./Page'))` uses `Page`.
 - **Tools that ask "is it used?" count references; tools that count calls do not.** `callers`,
   `uncalled_functions`, the test links, `transitive_calls` and `blast_radius` read them as they read any
-  `CALLS` edge. `most_called_functions`, `most_calling_functions` and `function_call_arguments` leave
-  out edges of `kind` `reference`.
+  `CALLS` edge. `most_called_functions`, `most_calling_functions`, `function_call_arguments` and the
+  `calls` count of `graph_summary` leave out edges of `kind` `reference`.
 
 ## Edges
 
@@ -44,7 +44,7 @@ The suite passes, and a new `tests/test_js_references.py` proves (temporary proj
    `IMPORTS_MODULE` edge.
 5. A class passed by name gives `INSTANTIATES`.
 6. A function used only by reference is not in `uncalled_functions`.
-7. `most_called_functions` does not count a reference.
+7. `most_called_functions` and the `calls` count of `graph_summary` do not count a reference.
 8. A parameter named like a project function (`function f(save) { run(save) }`) records no reference.
 9. A package function passed by name (`items.map(sortBy)` with `sortBy` from `lodash`) adds nothing to
     `unresolved_references`.

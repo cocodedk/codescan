@@ -30,10 +30,13 @@ and `possible_callers` cannot warn, because there is no unresolved call to count
   turn, again looked up from the test's place, as pytest does; a fixture that asks for its own name gets
   the same-named fixture further up. The test gets `(:Function)-[:CALLS {kind: 'fixture'}]->(:Function)`
   to every fixture reached, with a new `kind` constant. Fixtures get no edges to each other.
-- **Tools that ask "is it used or reached?" count fixture edges; tools about calls do not.** `callers`,
-  `callees`, `transitive_calls`, `uncalled_functions` and `blast_radius` read them like any `CALLS` edge.
-  `function_call_arguments`, `most_called_functions` and `most_calling_functions` leave out edges of
-  `kind` `fixture`, and no `TESTS` edge is made from one.
+- **Tools that ask "is it used or reached?" count fixture edges; tools that count calls do not.**
+  `callers`, `callees`, `find_function_relations`, `transitive_calls`, `uncalled_functions` and
+  `blast_radius` read them like any `CALLS` edge. `function_call_arguments`, `most_called_functions`,
+  `most_calling_functions` and the `calls` count of `graph_summary` leave out edges of `kind` `fixture`,
+  and no `TESTS` edge is made from one. The other tools reading `CALLS` (`recursive_functions`,
+  `functions_calling_references`, `pass_through_functions`, `untested_functions`) never meet a fixture
+  edge, since one always runs from a test to a fixture.
 
 ## Edges
 
@@ -64,13 +67,13 @@ The suite passes, and a new `tests/test_fixture_links.py` proves (temporary proj
 9. `@pytest.mark.parametrize("app", [1])` adds no edge to the `app` fixture; with `indirect=True` it does.
 10. A file defining `app` twice links to the second.
 11. `blast_radius` on a range in `create_app` lists `test_login` in `tests`.
-12. `function_call_arguments` and `most_called_functions` leave out fixture edges, and `test_login` gets no
-    `TESTS` edge to `app`.
+12. `function_call_arguments`, `most_called_functions` and the `calls` count of `graph_summary` leave out
+    fixture edges, and `test_login` gets no `TESTS` edge to `app`.
 13. Every earlier test still passes. The builder may change any earlier test that pins the exact default
     test file patterns, and nothing else in them.
 
 ## Out of scope
 
-`@pytest.mark.usefixtures`, `request.getfixturevalue`, fixtures from plugins, installed packages or
+Fixtures inherited from a base test class, `@pytest.mark.usefixtures`, `request.getfixturevalue`, fixtures from plugins, installed packages or
 `pytest_plugins`, fixtures imported into a module or `conftest.py` from another file, parameters filled by
 `unittest.mock.patch` decorators, and unittest `setUp` methods.
