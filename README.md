@@ -176,6 +176,7 @@ CodeScan provides various tools for code analysis through the MCP server:
   - `callees` - Find functions called by a specific function
   - `callers` - Find functions that call a specific function
   - `transitive_calls` - Find paths between functions (whether one function eventually calls another)
+  - `blast_radius` - List what can reach changed lines through calls, and the tests that exercise it
   - `most_called_functions` - List functions with the most callers
   - `most_calling_functions` - List functions that call the most other functions
 

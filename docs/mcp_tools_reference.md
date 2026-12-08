@@ -301,3 +301,27 @@ Lists cycles of project files that import each other. The scan records `(:File)-
   {"files": ["src/a.py", "src/b.py"], "length": 2}
 ]
 ```
+
+---
+
+### 20. `blast_radius`
+**Description:**
+Lists what a change can break: every function that can reach the changed lines through calls, and the tests that exercise any of them. Each range hits the defined functions whose lines overlap it (a decorator counts as part of what it decorates; an outer and an inner function can both be hit). A range inside a class but in none of its methods, or in its `__init__`, hits the class: whatever builds the class is at distance 1. From there the walk follows callers back node by node (never by name), through test helpers too; module-level code is listed as a `module` row but not walked further. `affected` holds the production functions and modules, each once at its shortest distance, with `possible_callers` counting the unresolved calls of the same name (as in `uncalled_functions`). `tests` holds the test functions, with `found_by` `changed` (a range hit it), `call` (the walk reached it) or the method of a `TESTS` edge to an affected function (one step further). `unmatched` returns the ranges that hit no function or class; `truncated` is true when `max_depth` stopped the walk while callers remained, or `limit` cut a list. The result is a floor: only calls CodeScan is certain of are walked, so a row with `possible_callers` above 0 may have more callers. Line numbers are those of the last scan: rescan after editing.
+
+**Parameters:** `changes` (list of `{file, start_line, end_line}`, `file` relative to the scanned root), `max_depth` (int, default 10), `limit` (int, default 200, applied to `affected` and `tests` separately, nearest first)
+
+**Sample Output:**
+```json
+{
+  "affected": [
+    {"name": "c", "file": "src/m.py", "line": 1, "kind": "function", "distance": 0, "possible_callers": 0},
+    {"name": "b", "file": "src/m.py", "line": 4, "kind": "function", "distance": 1, "possible_callers": 0},
+    {"name": "main.py", "file": "main.py", "line": 0, "kind": "module", "distance": 2, "possible_callers": 0}
+  ],
+  "tests": [
+    {"name": "test_c", "file": "tests/test_m.py", "line": 3, "distance": 1, "found_by": "naming_pattern"}
+  ],
+  "unmatched": [],
+  "truncated": false
+}
+```

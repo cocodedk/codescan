@@ -13,7 +13,7 @@ from .coverage_links import link_tests
 from .forwarders import mark_forwarder
 from .graph_batch import LINKS, NODES, GraphBatch
 from .stats_collector import StatsCollector
-from .utils import is_example_file, node_span
+from .utils import first_line, is_example_file, node_span
 
 
 class CodeAnalyzer(CallsMixin, ConstantsMixin, ImportsMixin, ScopeMixin):
@@ -91,9 +91,10 @@ class CodeAnalyzer(CallsMixin, ConstantsMixin, ImportsMixin, ScopeMixin):
         self.batch.add(
             NODES,
             f"UNWIND $rows AS row MERGE (c{self._labels('Class')} "
-            "{name: row.name, file: $file, line: row.line, end_line: row.end_line, length: row.length, "
-            "nested: row.nested, plain: row.plain})",
-            name=node.name, line=line, end_line=end_line, length=length, nested=self.current_scope != SCOPE_MODULE,
+            "{name: row.name, file: $file, line: row.line, start_line: row.start_line, end_line: row.end_line, "
+            "length: row.length, nested: row.nested, plain: row.plain})",
+            name=node.name, line=line, start_line=first_line(node), end_line=end_line, length=length,
+            nested=self.current_scope != SCOPE_MODULE,
             plain=keeps_class(node.decorator_list, self.external_names - self.blocked_names, self.origins),
         )
 
@@ -142,9 +143,10 @@ class CodeAnalyzer(CallsMixin, ConstantsMixin, ImportsMixin, ScopeMixin):
             NODES,
             f"""UNWIND $rows AS row
             MERGE (f{labels} {{name: row.name, file: $file, is_reference: false,
-                               line: row.line, end_line: row.end_line, length: row.length,
-                               parent_line: row.parent_line}})""",
-            name=full_name, line=line, end_line=end_line, length=length, parent_line=self.current_function_line,
+                               line: row.line, start_line: row.start_line, end_line: row.end_line,
+                               length: row.length, parent_line: row.parent_line}})""",
+            name=full_name, line=line, start_line=first_line(node), end_line=end_line, length=length,
+            parent_line=self.current_function_line,
         )
         if owner:
             self.batch.add(

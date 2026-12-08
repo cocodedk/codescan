@@ -28,6 +28,10 @@ def node_span(node: ast.AST) -> tuple[int, int, int]:
     length = end_line - line + 1 if line >= 0 and end_line >= 0 else 0
     return line, end_line, length
 
+def first_line(node: ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef) -> int:
+    """The line a definition starts on: that of its first decorator, else its own."""
+    return node.decorator_list[0].lineno if node.decorator_list else node.lineno
+
 def is_example_file(file_path: str) -> bool:
     """
     Determine if a file is in the examples directory.
