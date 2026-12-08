@@ -94,8 +94,9 @@ def _affected(rows: list[Row]) -> list[Row]:
 
 
 def _test(row: Row, found_by: str) -> Row:
-    return {"name": row["name"], "file": row["file"], "line": row["line"], "distance": row["distance"],
-            "found_by": found_by}
+    kind = KIND_MODULE if row.get("is_module") else KIND_FUNCTION  # a module row is a test file's top-level code
+    return {"name": row["name"], "file": row["file"], "line": row["line"], "kind": kind,
+            "distance": row["distance"], "found_by": found_by}
 
 
 def _tests(rows: list[Row], found: dict[str, Row], function_ids: list[str]) -> list[Row]:
@@ -124,8 +125,9 @@ def blast_radius(
     Each changed range is matched to the defined functions whose lines overlap it (a decorator counts as part
     of its function). A range inside a class but outside all of its methods, or inside its `__init__`, matches
     the class, so whatever creates the class is at distance 1.
-    The tool then follows calls backwards, through test helpers too. Code at the top level of a file is not
-    followed further, and is listed only for files that are not tests.
+    The tool then follows calls backwards, through test helpers too. Code at the top level of a file is listed,
+    but its callers are not looked for. In a test file that code is usually setup every test shares, so the
+    whole test file is listed in `tests`.
     The result is a minimum: CodeScan follows only calls it is sure of, so a row with `possible_callers`
     above 0 may have more callers. Line numbers come from the last scan, so rescan after editing.
 
@@ -137,8 +139,8 @@ def blast_radius(
     Returns:
         `affected`: non-test functions and modules that reach the change (name, file, line, kind,
         possible_callers, distance: the number of calls between the row and the changed code, 0 for the changed
-        function itself); `tests`: test functions (name, file, line, distance, found_by: changed, call or
-        naming_pattern); `unmatched`: the ranges that match no function or class;
+        function itself); `tests`: test functions, and test files whose top-level code reaches the change (name,
+        file, line, kind, distance, found_by: changed, call or naming_pattern); `unmatched`: the ranges that match no function or class;
         `truncated`: true when max_depth or limit cut a list.
     """
     definitions = q(DEFINITIONS, files=sorted({change["file"] for change in changes}))
@@ -148,7 +150,6 @@ def blast_radius(
     production = [row for row in listed if not row["is_test"]]
     function_ids = [row["id"] for row in production if not row["is_module"]]
     affected, affected_cut = _nearest(_affected(production), limit)
-    test_functions = [row for row in listed if row["is_test"] and not row["is_module"]]  # a test file is in neither list
-    tests, tests_cut = _nearest(_tests(test_functions, found, function_ids), limit)
+    tests, tests_cut = _nearest(_tests([row for row in listed if row["is_test"]], found, function_ids), limit)
     return {"affected": affected, "tests": tests, "unmatched": [c for c, rows in zip(changes, hits) if not rows],
             "truncated": walk_cut or affected_cut or tests_cut}

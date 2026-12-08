@@ -6,6 +6,7 @@ import pytest
 from codescan_lib.analysis import analyze_directory
 from codescan_lib.constants import (
     FOUND_BY_CHANGED,
+    KIND_FUNCTION,
     KIND_MODULE,
     TEST_METHOD_CALL,
     TEST_METHOD_NAMING,
@@ -46,8 +47,8 @@ def affected(result):
     return [(row["name"], row["distance"]) for row in result["affected"]]
 
 
-def found_test(name, line, distance, found_by, file=TEST_FILE):
-    return {"name": name, "file": file, "line": line, "distance": distance, "found_by": found_by}
+def found_test(name, line, distance, found_by, file=TEST_FILE, kind=KIND_FUNCTION):
+    return {"name": name, "file": file, "line": line, "kind": kind, "distance": distance, "found_by": found_by}
 
 
 def test_should_list_every_caller_up_the_chain_at_its_distance(session, tmp_path):
@@ -95,9 +96,9 @@ def test_should_keep_a_test_files_module_level_code_out_of_affected(session, tmp
     assert affected(result) == [("c", 0), ("b", 1), ("a", 2)]
 
 
-def test_should_keep_a_test_files_module_level_code_out_of_tests(session, tmp_path):
+def test_should_list_a_test_files_module_level_code_in_tests_as_the_whole_file(session, tmp_path):
     result = radius(session, tmp_path, {"m.py": CHAIN, TEST_FILE: MODULE_CALLS_A}, change("m.py", 2))
-    assert result["tests"] == []
+    assert result["tests"] == [found_test(TEST_FILE, 0, 3, TEST_METHOD_CALL, kind=KIND_MODULE)]
 
 
 def test_should_walk_through_a_test_helper_to_the_test(session, tmp_path):
