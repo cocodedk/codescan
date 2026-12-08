@@ -34,7 +34,7 @@ Static Python code analyzer with Neo4j integration for code relationship mapping
 
 ## Neo4j Graph Schema
 **Nodes:**
-- `:File` - Source files (props: path, type, is_test, is_example, language: python, javascript or typescript)
+- `:File` - Source files (props: path, type, is_test, is_example, language, which is python, javascript or typescript)
 - `:Class` - Classes (props: name, file, line, end_line)
 - `:Function` - Functions (props: name, file, line, end_line, length)
 - `:ReferenceFunction` - External function references
