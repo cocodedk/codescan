@@ -14,9 +14,11 @@ from .constants import (
     GRAMMAR_JAVASCRIPT,
     GRAMMAR_TSX,
     GRAMMAR_TYPESCRIPT,
+    JS_ARROW,
     JS_CLASS_BODY,
     JS_CLASS_DECLARATIONS,
     JS_CLASS_FIELDS,
+    JS_DEFAULT_KEYWORD,
     JS_DEFAULT_NAME,
     JS_EXPORT,
     JS_FUNCTION_DECLARATIONS,
@@ -78,9 +80,10 @@ def function_name(node: Node) -> tuple[str, str]:
     if holder.type == JS_VARIABLE:  # `const a = () => {}`; a destructuring pattern names nothing
         target = holder.child_by_field_name(JS_NAME_FIELD)
         return (text(target) if target is not None and target.type == JS_IDENTIFIER else ""), ""
-    if holder.type == JS_EXPORT:  # only `export default` holds a function directly
-        return JS_DEFAULT_NAME, ""
-    if holder.type in JS_CLASS_FIELDS:  # `handle = () => {}` in a class body
+    if holder.type == JS_EXPORT:  # `export default () => {}`; TypeScript's `export = () => {}` names nothing
+        is_default = any(child.type == JS_DEFAULT_KEYWORD for child in holder.children)
+        return (JS_DEFAULT_NAME if is_default else ""), ""
+    if holder.type in JS_CLASS_FIELDS and node.type == JS_ARROW:  # `handle = () => {}` in a class body
         field = holder.child_by_field_name(JS_PROPERTY_FIELD) or holder.child_by_field_name(JS_NAME_FIELD)
         return member_name(holder, field)
     return "", ""

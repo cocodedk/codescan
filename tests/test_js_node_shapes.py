@@ -1,4 +1,5 @@
 """JavaScript and TypeScript definitions take the shapes, labels and counts Python definitions have."""
+import pytest
 from call_helpers import rows
 from js_helpers import names, scan_project
 
@@ -27,6 +28,18 @@ def test_should_not_record_object_literal_methods_iifes_or_anonymous_classes(ses
     source = "const o = { m() {}, n: () => {} };\n(function () {})();\nexport default class { m() {} }\n"
     scan_project(session, tmp_path, {"m.js": source})
     assert names(session, DEFINITIONS) == set()
+
+
+def test_should_not_name_a_typescript_export_assignment_default(session, tmp_path):
+    scan_project(session, tmp_path, {"m.ts": "function kept() {}\nexport = () => {}\n"})
+    assert names(session) == {"kept"}
+
+
+@pytest.mark.parametrize("file", ["a.js", "a.ts"])
+def test_should_make_only_arrow_function_fields_class_methods(session, tmp_path, file):
+    source = "class A {\n  f = function () {}\n  static s = function () {}\n  g = function* () {}\n}\n"
+    scan_project(session, tmp_path, {file: source})
+    assert names(session, DEFINITIONS) == {"A"}
 
 
 def test_should_mark_a_class_inside_a_function_nested_and_every_class_plain(session, tmp_path):
