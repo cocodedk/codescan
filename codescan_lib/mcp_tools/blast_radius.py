@@ -33,7 +33,7 @@ CALLERS = """
     WHERE elementId(n) IN $ids AND (caller:File OR caller.is_reference = false)
     RETURN DISTINCT elementId(caller) AS id, coalesce(caller.name, caller.path) AS name,
            coalesce(caller.file, caller.path) AS file, coalesce(caller.line, 0) AS line,
-           caller:File AS is_module, caller:Test AS is_test, false AS is_class
+           caller:File AS is_module, (caller:Test OR caller:TestFile) AS is_test, false AS is_class
 """
 # The test functions a TESTS edge links to any of the given functions
 TESTED_BY = """
@@ -122,7 +122,8 @@ def blast_radius(
 
     A range hits each defined function whose lines (decorators included) overlap it; inside a class but in none
     of its methods, or in its `__init__`, it hits the class, and whatever builds the class is at distance 1.
-    The walk follows callers back, through test helpers too; module-level code is listed but not walked further.
+    The walk follows callers back, through test helpers too; module-level code is not walked further, and is
+    listed only outside test files.
     The result is a floor: only calls CodeScan is certain of are walked, so a row with `possible_callers`
     above 0 may have more callers. Line numbers are those of the last scan: rescan after editing.
 
@@ -143,6 +144,7 @@ def blast_radius(
     production = [row for row in listed if not row["is_test"]]
     function_ids = [row["id"] for row in production if not row["is_module"]]
     affected, affected_cut = _nearest(_affected(production), limit)
-    tests, tests_cut = _nearest(_tests([row for row in listed if row["is_test"]], found, function_ids), limit)
+    test_functions = [row for row in listed if row["is_test"] and not row["is_module"]]  # a test file is in neither list
+    tests, tests_cut = _nearest(_tests(test_functions, found, function_ids), limit)
     return {"affected": affected, "tests": tests, "unmatched": [c for c, rows in zip(changes, hits) if not rows],
             "truncated": walk_cut or affected_cut or tests_cut}
