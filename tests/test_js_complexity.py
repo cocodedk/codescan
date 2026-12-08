@@ -63,3 +63,8 @@ def test_should_take_the_deeper_nesting_of_the_parameters_and_the_body(session, 
     source = "function f(cb = () => { if (a) { if (b) {} } }) { if (c) {} }\n"
     scan_project(session, tmp_path, {"m.js": source})
     assert measures(session)["f"][1] == 2
+
+
+def test_should_measure_an_arrow_whose_one_parameter_has_no_parentheses(session, tmp_path):
+    scan_project(session, tmp_path, {"m.js": "const h = x => x || 1;\n"})
+    assert measures(session)["h"] == (2, 0)
