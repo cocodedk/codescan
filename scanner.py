@@ -12,7 +12,6 @@ import os
 from neo4j import GraphDatabase
 
 from codescan_lib import (
-    IGNORE_DIRS,
     NEO4J_PASSWORD,
     # Constants
     NEO4J_URI,
@@ -28,7 +27,7 @@ from codescan_lib import (
     print_db_info,
 )
 from codescan_lib.constants import LANGUAGES
-from codescan_lib.languages import chosen_languages
+from codescan_lib.languages import chosen_languages, ignored_dirs
 
 
 def main() -> None:
@@ -95,7 +94,7 @@ def main() -> None:
 
     # Print basic info unless quiet mode is enabled
     if not quiet:
-        print(f"Ignoring directories: {', '.join(IGNORE_DIRS)}")
+        print(f"Ignoring directories: {', '.join(ignored_dirs(languages))}")
         print(f"Connected to Neo4j at {NEO4J_URI}")
         print(f"Analyzing project at {project_dir}")
 

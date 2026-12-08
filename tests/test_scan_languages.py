@@ -7,7 +7,7 @@ from js_helpers import names
 
 import scanner
 from codescan_lib.analysis import analyze_directory
-from codescan_lib.constants import LANGUAGE_PYTHON
+from codescan_lib.constants import IGNORE_DIRS, JS_IGNORE_DIRS, LANGUAGE_PYTHON
 from codescan_lib.db_operations import clear_database
 
 PROJECT = {"a.py": "def f():\n    pass\n", "b.js": "function g() {}\n", "c.ts": "function h(): void {}\n"}
@@ -15,12 +15,20 @@ FILES = "MATCH (f:File) RETURN f.path"
 ALLOWED = ("python", "javascript", "typescript")
 WRONG_NAMES = ["ruby", ""]
 README = Path(__file__).resolve().parent.parent / "README.md"
+PY = "x = 1\n"
+# Python files wherever the scanner before spec 09 read them, beside two files it never read
+NESTED = {"a.py": PY, "pkg/b.py": PY, "coverage/report.py": PY, ".next/x.py": PY, ".py": PY,
+          "node_modules/n.py": PY, "coverage/b.js": "function g() {}\n"}
+BEFORE_09 = {"a.py", "pkg/b.py", "coverage/report.py", ".next/x.py", ".py"}  # what that scanner read of NESTED
+OUTSIDE_JS_FOLDERS = {"a.py", "pkg/b.py", ".py"}  # what a scan reading JavaScript or TypeScript reads of NESTED
 
 
-def write_project(root: Path) -> None:
-    """Write a project holding one Python, one JavaScript and one TypeScript file."""
-    for name, source in PROJECT.items():
-        (root / name).write_text(source)
+def write_project(root: Path, files: dict[str, str] = PROJECT) -> None:
+    """Write the files in their folders (by default one Python, one JavaScript and one TypeScript file)."""
+    for name, source in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source)
 
 
 def run_scanner(monkeypatch: pytest.MonkeyPatch, *options: str) -> None:
@@ -29,9 +37,9 @@ def run_scanner(monkeypatch: pytest.MonkeyPatch, *options: str) -> None:
     scanner.main()
 
 
-def scan(monkeypatch: pytest.MonkeyPatch, root: Path, *options: str) -> None:
+def scan(monkeypatch: pytest.MonkeyPatch, root: Path, *options: str, files: dict[str, str] = PROJECT) -> None:
     """Write the project, then scan it with scanner.py and the given options."""
-    write_project(root)
+    write_project(root, files)
     run_scanner(monkeypatch, "--project-dir", str(root), "--quiet", *options)
 
 
@@ -45,6 +53,32 @@ def scan(monkeypatch: pytest.MonkeyPatch, root: Path, *options: str) -> None:
 def test_should_scan_only_the_files_of_the_chosen_languages(session, monkeypatch, tmp_path, options, scanned):
     scan(monkeypatch, tmp_path, *options)
     assert names(session, FILES) == scanned
+
+
+def test_should_scan_with_python_alone_exactly_the_files_the_scanner_read_before_spec_09(session, monkeypatch,
+                                                                                          tmp_path):
+    scan(monkeypatch, tmp_path, "--languages", "python", files=NESTED)
+    assert names(session, FILES) == BEFORE_09
+
+
+@pytest.mark.parametrize("options", [
+    pytest.param((), id="every language"),
+    pytest.param(("--languages", "python,typescript"), id="typescript without javascript"),
+])
+def test_should_skip_the_coverage_and_next_folders_when_it_reads_javascript_or_typescript(session, monkeypatch,
+                                                                                           tmp_path, options):
+    scan(monkeypatch, tmp_path, *options, files=NESTED)
+    assert names(session, FILES) == OUTSIDE_JS_FOLDERS
+
+
+@pytest.mark.parametrize(("options", "ignored"), [
+    pytest.param((), IGNORE_DIRS + JS_IGNORE_DIRS, id="every language"),
+    pytest.param(("--languages", "python"), IGNORE_DIRS, id="python"),
+])
+def test_should_print_the_folders_it_ignores_for_the_chosen_languages(monkeypatch, capsys, tmp_path, options,
+                                                                      ignored):
+    run_scanner(monkeypatch, "--project-dir", str(tmp_path), *options)
+    assert f"Ignoring directories: {', '.join(ignored)}\n" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("wrong", WRONG_NAMES)

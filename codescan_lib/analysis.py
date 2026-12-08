@@ -11,7 +11,6 @@ from .constants import (
     FILE_TYPE_EXAMPLE,
     FILE_TYPE_PRODUCTION,
     FILE_TYPE_TEST,
-    IGNORE_DIRS,
     LANGUAGE_PYTHON,
     LANGUAGES,
 )
@@ -21,7 +20,7 @@ from .definition_writes import DefinitionWriter
 from .graph_batch import GraphBatch
 from .import_edges import resolve_imports
 from .js_analyzer import analyze_js
-from .languages import is_scanned, language_of
+from .languages import ignored_dirs, is_scanned, language_of
 from .relationships import count_unresolved, resolve_calls
 from .stats_collector import StatsCollector
 from .utils import (
@@ -132,7 +131,7 @@ def analyze_directory(
     Args:
         directory: Directory to scan
         session: Neo4j database session
-        ignore_dirs: List of directory names to ignore (defaults to IGNORE_DIRS)
+        ignore_dirs: List of directory names to ignore (defaults to ignored_dirs(languages))
         custom_patterns: Dictionary with custom test detection patterns
         verbose: Whether to print verbose output during scanning
         skip_dunder_methods: Whether to skip dunder methods (default: True)
@@ -143,7 +142,7 @@ def analyze_directory(
         Statistics collector with information about the analysis
     """
     if ignore_dirs is None:
-        ignore_dirs = IGNORE_DIRS
+        ignore_dirs = ignored_dirs(languages)
 
     stats = StatsCollector(verbose=verbose)
     ensure_indexes(session)

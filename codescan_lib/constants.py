@@ -20,9 +20,9 @@ TEST_FUNCTION_PREFIXES = os.getenv("TEST_FUNCTION_PREFIXES", "test_").split(",")
 TEST_CLASS_PATTERNS = os.getenv("TEST_CLASS_PATTERNS", "Test*,*Test").split(",")
 
 # Directories to ignore during analysis
-IGNORE_DIRS = [
-    '.git', '__pycache__', 'drp_venv', 'venv', '.venv', 'node_modules', 'build', 'dist', '.cache', '.next', 'coverage',
-]
+IGNORE_DIRS = ['.git', '__pycache__', 'drp_venv', 'venv', '.venv', 'node_modules', 'build', 'dist', '.cache']
+# Next.js build output and test coverage reports, ignored as well when a scan reads JavaScript or TypeScript
+JS_IGNORE_DIRS = ['.next', 'coverage']
 
 # Set of built-in functions to ignore
 BUILTIN_FUNCTIONS = set(dir(builtins))
