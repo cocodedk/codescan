@@ -4,7 +4,7 @@ from typing import Any
 from tree_sitter import Node
 
 from .call_targets import NOT_NESTED
-from .constants import JS_CLASS_DECLARATIONS, JS_FUNCTIONS
+from .constants import JS_FUNCTIONS, JS_SCOPES
 from .definition_writes import DefinitionWriter, Span
 from .js_complexity import mark_js_complexity
 from .js_syntax import class_name, function_name, parse
@@ -25,15 +25,17 @@ def queue_definitions(root: Node, writer: DefinitionWriter) -> None:
     stack: list[tuple[Node, int, bool]] = [(root, NOT_NESTED, False)]  # node, parent_line, inside a function/class
     while stack:
         node, parent_line, nested = stack.pop()
-        where, inner_line = span(node), parent_line
+        inner_line = parent_line
         name, owner = function_name(node) if node.type in JS_FUNCTIONS else ("", "")
-        if class_name(node):
-            writer.add_class(class_name(node), where, where[0], nested=nested, plain=True)
+        if cls := class_name(node):
+            where = span(node)
+            writer.add_class(cls, where, where[0], nested=nested, plain=True)
         elif name:
+            where = span(node)
             full_name = writer.add_function(name, owner, where, where[0], parent_line)
             mark_js_complexity(writer.batch, node, full_name, where[0])
             inner_line = where[0]
-        inside = nested or node.type in (*JS_CLASS_DECLARATIONS, *JS_FUNCTIONS)
+        inside = nested or node.type in JS_SCOPES
         stack += [(child, inner_line, inside) for child in node.named_children]
 
 

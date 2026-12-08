@@ -115,6 +115,7 @@ JS_FUNCTION_VALUES = ("arrow_function", "function_expression", "generator_functi
 JS_METHOD = "method_definition"
 JS_FUNCTIONS = (*JS_FUNCTION_DECLARATIONS, *JS_FUNCTION_VALUES, JS_METHOD)
 JS_CLASS_DECLARATIONS = ("class_declaration", "abstract_class_declaration")
+JS_SCOPES = frozenset((*JS_FUNCTIONS, *JS_CLASS_DECLARATIONS))  # a class declared inside one of these is nested
 JS_CLASS_BODY = "class_body"
 JS_CLASS_FIELDS = ("field_definition", "public_field_definition")
 JS_VARIABLE = "variable_declarator"
