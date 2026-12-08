@@ -67,7 +67,7 @@ uv run codescan --project-dir /path/to/your/project
 - **File nodes**: Labeled `:File`, with additional labels for specific file types:
   - `:TestFile` for test files
   - `:ExampleFile` for example files
-  - Properties include `path`, `type`, `is_test`, `is_example`
+  - Properties include `path`, `type`, `is_test`, `is_example`, `language` (the file's language: `python`, `javascript` or `typescript`)
 - **Class nodes**: Labeled `:Class`, properties include `name`, `file`, `line`, `end_line`.
 - **Function nodes**: Labeled `:Function`, with additional labels:
   - `:MainFunction` for functions named `main`

@@ -15,8 +15,9 @@ from .call_targets import (
     module_scope,
 )
 from .class_targets import ClassDefinition, class_targets
-from .constants import ATTR_CALL, COLOR_CALLS
+from .constants import ATTR_CALL, COLOR_CALLS, LANGUAGE_PYTHON
 from .graph_batch import LINKS, GraphBatch
+from .languages import in_python_file
 
 # A call edge is found by its own id, so a function caller and a file caller (module-level code) share the rewrite
 REWRITE_CALLS = """UNWIND $rows AS row
@@ -50,11 +51,11 @@ def settle(functions: list[Definition], built: list[ClassDefinition], file: str)
 def resolve_calls(session: Any) -> None:
     """Re-point calls to placeholder nodes at the functions they certainly call, or at the class they certainly build.
 
-    A call outside every function has the file as caller."""
+    A call outside every function has the file as caller. Only Python files and definitions are looked up."""
     index: dict[str, list[Definition]] = {}
     by_position: Position = {}
-    for row in session.run("""
-        MATCH (f:Function) WHERE f.is_reference = false
+    for row in session.run(f"""
+        MATCH (f:Function) WHERE f.is_reference = false AND {in_python_file("f")}
         RETURN f.name AS name, f.file AS file, f.line AS line, coalesce(f.parent_line, $none) AS parent_line
     """, none=NOT_NESTED):
         definition = Definition(row["name"], row["file"], row["line"], row["parent_line"])
@@ -62,13 +63,15 @@ def resolve_calls(session: Any) -> None:
         by_position[(definition.file, definition.line)] = definition
 
     classes: dict[str, list[ClassDefinition]] = {}
-    for row in session.run("MATCH (c:Class) RETURN c.name AS name, c.file AS file, c.line AS line, "
+    for row in session.run(f"MATCH (c:Class) WHERE {in_python_file('c')} "
+                           "RETURN c.name AS name, c.file AS file, c.line AS line, "
                            "coalesce(c.nested, false) AS nested, coalesce(c.plain, true) AS plain"):
         classes.setdefault(row["name"], []).append(
             ClassDefinition(row["name"], row["file"], row["line"], row["nested"], row["plain"]))
 
     files = [(row["path"], row["exports"]) for row in session.run(
-        "MATCH (f:File) RETURN f.path AS path, coalesce(f.exports, []) AS exports")]
+        "MATCH (f:File {language: $python}) RETURN f.path AS path, coalesce(f.exports, []) AS exports",
+        python=LANGUAGE_PYTHON)]
     modules = {module_of(path) for path, _ in files}
     exporters = build_exporters(files)
 

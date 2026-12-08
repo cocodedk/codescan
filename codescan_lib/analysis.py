@@ -11,10 +11,15 @@ from .constants import (
     FILE_TYPE_PRODUCTION,
     FILE_TYPE_TEST,
     IGNORE_DIRS,
+    LANGUAGE_PYTHON,
 )
 from .coverage_links import link_tests
-from .db_operations import ensure_indexes, link_file_contents
+from .db_operations import ensure_indexes, link_file_contents, write_file_node
+from .definition_writes import DefinitionWriter
+from .graph_batch import GraphBatch
 from .import_edges import resolve_imports
+from .js_analyzer import analyze_js
+from .languages import is_scanned, language_of
 from .relationships import count_unresolved, resolve_calls
 from .stats_collector import StatsCollector
 from .utils import (
@@ -36,7 +41,7 @@ def analyze_file(
     defer_relationships: bool = False,
 ) -> None:
     """
-    Analyze a single Python file and add its content to the graph database.
+    Analyze a single Python, JavaScript or TypeScript file and add its content to the graph database.
 
     Args:
         file_path: Path to the file to analyze
@@ -72,29 +77,12 @@ def analyze_file(
     # Register file with stats collector
     stats.register_file(rel_path, file_type)
 
-    # Create a File node in the database
-    file_labels = ":File"
-    if is_test_flag:
-        file_labels += ":TestFile"
-    elif is_example_flag:
-        file_labels += ":ExampleFile"
-
-    # Create the File node with appropriate labels
-    session.run(
-        f"""
-        MERGE (f{file_labels} {{
-            path: $path,
-            type: $type,
-            is_test: $is_test,
-            is_example: $is_example
-        }})
-        SET f.import_refs = []
-        """,
-        path=rel_path,
-        type=file_type,
-        is_test=is_test_flag,
-        is_example=is_example_flag,
-    )
+    language = language_of(rel_path)
+    write_file_node(session, rel_path, file_type, language)
+    if language != LANGUAGE_PYTHON:
+        analyze_js(file_path, session, DefinitionWriter(GraphBatch(rel_path), stats, is_test_flag, is_example_flag))
+        link_file_contents(session, rel_path)
+        return
 
     try:
         with open(file_path, "r", encoding="utf-8") as f:
@@ -136,7 +124,7 @@ def analyze_directory(
     skip_dunder_methods: bool = True,
 ) -> StatsCollector:
     """
-    Recursively analyze all Python files in a directory and its subdirectories.
+    Recursively analyze the Python, JavaScript and TypeScript files in a directory and its subdirectories.
 
     Args:
         directory: Directory to scan
@@ -159,13 +147,13 @@ def analyze_directory(
     base_dir = os.path.abspath(directory)
 
     # Collect the files first so the progress bar knows the total
-    python_files: list[str] = []
+    scanned_files: list[str] = []
     for root, dirs, files in os.walk(directory):
         # Modify dirs in-place to avoid traversing ignored directories
         dirs[:] = [d for d in dirs if d not in ignore_dirs]
-        python_files += [os.path.join(root, f) for f in files if f.endswith(".py")]
+        scanned_files += [os.path.join(root, f) for f in files if is_scanned(f)]
 
-    for full_path in tqdm(python_files, desc="Analyzing files", unit="file"):
+    for full_path in tqdm(scanned_files, desc="Analyzing files", unit="file"):
         analyze_file(
             full_path,
             session,

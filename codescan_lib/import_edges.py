@@ -2,7 +2,7 @@
 from typing import Any
 
 from .call_targets import Exporters, build_exporters
-from .constants import COLOR_IMPORTS_MODULE
+from .constants import COLOR_IMPORTS_MODULE, LANGUAGE_PYTHON
 from .graph_batch import LINKS, GraphBatch
 
 SRC_DIR = "src"  # a src layout: `src/pkg/a.py` is imported as `pkg.a`
@@ -63,9 +63,12 @@ def resolve_imports(session: Any) -> None:
     """Add `(:File)-[:IMPORTS_MODULE {line}]->(:File)` for each recorded import of a project module.
 
     The edges are rebuilt from the recorded imports each time, so none outlives a change in what a module means.
+    Only Python files take part.
     """
     rows = list(session.run(
-        "MATCH (f:File) RETURN f.path AS path, coalesce(f.import_refs, []) AS refs, coalesce(f.bound, []) AS bound"))
+        "MATCH (f:File {language: $python}) "
+        "RETURN f.path AS path, coalesce(f.import_refs, []) AS refs, coalesce(f.bound, []) AS bound",
+        python=LANGUAGE_PYTHON))
     modules = with_star_names(rows)
     session.run("MATCH ()-[r:IMPORTS_MODULE]->() DELETE r")
     batch = GraphBatch("")
