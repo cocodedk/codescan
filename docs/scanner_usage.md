@@ -8,7 +8,7 @@ The Scanner is a tool for analyzing Python code and building a Neo4j graph datab
 python scanner.py --project-dir /path/to/your/project
 ```
 
-This will scan all Python files in the specified directory and its subdirectories, analyze them, and store the results in a Neo4j database.
+This will scan all Python, JavaScript and TypeScript files in the specified directory and its subdirectories, analyze them, and store the results in a Neo4j database.
 
 ## Command Line Options
 
@@ -48,12 +48,14 @@ These flags are mutually exclusive. If both are provided, quiet mode takes prece
 
 ### Languages
 ```bash
+# Scan only Python and TypeScript files
 python scanner.py --languages python,typescript
 ```
 
-- `--languages`: The languages to scan, separated by commas: `python`, `javascript`, `typescript`, in any letter
-  case. Without this option, every language is scanned. If a name is misspelled or empty, the scanner stops with a
-  message that lists the allowed names, before it changes the database.
+- `--languages`: The languages to scan, separated by commas. The allowed names are `python`, `javascript` and
+  `typescript`; capital letters are fine. Without this option, all three are scanned. Files in a language you leave
+  out are not read. If a name is misspelled or empty, the scanner stops and prints the allowed names. It does this
+  before it changes the database.
 
 ## Output
 The scanner produces:
