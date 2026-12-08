@@ -22,8 +22,10 @@ matched by name alone, and `transitive_calls` between two functions it must alre
   changed functions, at distance 0. Example functions count as production code.
 - **The walk follows callers backwards.** From the changed functions, reverse `CALLS` edges are
   followed node by node, never matched by name. The walk goes on through test functions, so a test
-  reaching the change through a test helper is found. A changed `__init__` also counts every caller
-  with an `INSTANTIATES` edge to its class as a caller at distance 1. A `File` caller (module-level code)
+  reaching the change through a test helper is found. A range inside a class that hits none of its
+  functions (class attributes, or `__init__` when the scan skipped dunder methods, its default) hits the
+  class instead, and so does a range in `__init__`: every caller with an `INSTANTIATES` edge to that
+  class is at distance 1. A `File` caller (module-level code)
   is listed but not walked further.
 - **The tool returns one object:**
   - `affected`: production functions and modules, each once at its shortest distance, with `name`,
@@ -34,7 +36,7 @@ matched by name alone, and `transitive_calls` between two functions it must alre
     range hit it, distance 0), `call` (the walk reached it) or the method of a `TESTS` edge to an
     affected function. A test's distance is one more than the nearest affected function it calls or is
     linked to; a test found more than one way takes the first in that order.
-  - `unmatched`: the input ranges that hit no function (unknown file, or lines outside any function).
+  - `unmatched`: the input ranges that hit no function or class (unknown file, or lines outside both).
   - `truncated`: true when `max_depth` stopped the walk while callers remained, or when `limit` cut
     `affected` or `tests`. `limit` applies to each list separately, nearest first.
 - **Docs.** A `### 20. blast_radius` entry in `docs/mcp_tools_reference.md` in the format of entry 19,
@@ -47,8 +49,6 @@ matched by name alone, and `transitive_calls` between two functions it must alre
 - Recursion and call cycles end: a function already listed is not walked again.
 - Two functions with the same name in different files are separate nodes; a change to one never lists
   the other or its callers.
-- The scan skips dunder methods by default, so a range inside `__init__` is then `unmatched`; the
-  constructor rule applies to scans that keep them.
 - Line numbers refer to the scanned version of each file. The tool knows nothing of git; the caller
   rescans after editing and passes ranges from the diff against that scan.
 
@@ -62,12 +62,12 @@ The suite passes, and a new `tests/test_blast_radius.py` proves (temporary proje
 3. `f` and `g` calling each other, plus a self-recursive `h`, end with each listed once at its shortest
    distance.
 4. A module-level call of `b` in `main.py` lists `main.py` with `kind` `module`.
-5. Scanned with dunder methods kept, a range inside `Foo.__init__` lists a function that does `Foo()`
-   at distance 1.
+5. A range inside `Foo.__init__` lists a function that does `Foo()` at distance 1, both with the
+   default scan and with dunder methods kept.
 6. A test calling `a` is in `tests` with `found_by` `call` and distance 3, and not in `affected`.
 7. A test linked to `c` only by name (`test_c`, no call) has `found_by` `naming_pattern`.
 8. A range inside a test function lists that test with `found_by` `changed`.
-9. A range in an unscanned file and a range outside any function are both returned in `unmatched`.
+9. A range in an unscanned file and a range outside any function or class are both returned in `unmatched`.
 10. `max_depth=1` lists only `c` and `b` and sets `truncated`; `limit=1` also sets `truncated`.
 11. An affected function sharing its simple name with an unresolved call has `possible_callers` of 1.
 12. The server's tool list includes `blast_radius`.
@@ -76,6 +76,6 @@ The suite passes, and a new `tests/test_blast_radius.py` proves (temporary proje
 
 ## Out of scope
 
-Reading git or diffs, coverage from running the tests, inheritance and dynamic dispatch, changes outside
-any function (class bodies, module-level lines), test classes linked only as a class, and languages
+Reading git or diffs, coverage from running the tests, inheritance and dynamic dispatch, module-level lines
+outside any function or class, test classes linked only as a class, and languages
 other than Python.
