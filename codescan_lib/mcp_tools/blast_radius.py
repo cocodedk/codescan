@@ -118,24 +118,28 @@ def blast_radius(
     changes: list[dict[str, Any]], max_depth: int = BLAST_RADIUS_MAX_DEPTH, limit: int = BLAST_RADIUS_LIMIT
 ) -> dict[str, Any]:
     """
-    List every function that can reach changed lines through calls, and the tests that exercise them.
+    List what a change can break: the functions that call the changed lines, directly or through other
+    functions, and the tests that cover them.
 
-    A range hits each defined function whose lines (decorators included) overlap it; inside a class but in none
-    of its methods, or in its `__init__`, it hits the class, and whatever builds the class is at distance 1.
-    The walk follows callers back, through test helpers too; module-level code is not walked further, and is
-    listed only outside test files.
-    The result is a floor: only calls CodeScan is certain of are walked, so a row with `possible_callers`
-    above 0 may have more callers. Line numbers are those of the last scan: rescan after editing.
+    Each changed range is matched to the defined functions whose lines overlap it (a decorator counts as part
+    of its function). A range inside a class but outside all of its methods, or inside its `__init__`, matches
+    the class, so whatever creates the class is at distance 1.
+    The tool then follows calls backwards, through test helpers too. Code at the top level of a file is not
+    followed further, and is listed only for files that are not tests.
+    The result is a minimum: CodeScan follows only calls it is sure of, so a row with `possible_callers`
+    above 0 may have more callers. Line numbers come from the last scan, so rescan after editing.
 
     Args:
         changes: Changed line ranges, each `{file, start_line, end_line}` with `file` relative to the scanned root
-        max_depth: Most steps back along the calls the walk takes (default 10)
-        limit: Most rows in `affected` and in `tests`, each, nearest first (default 200)
+        max_depth: Most steps back along the calls (default 10)
+        limit: Most rows in `affected` and in `tests`, each counted separately, nearest first (default 200)
 
     Returns:
-        `affected`: production functions and modules (name, file, line, kind, distance, possible_callers);
-        `tests`: test functions (name, file, line, distance, found_by: changed, call or naming_pattern);
-        `unmatched`: the ranges that hit no function or class; `truncated`: true when max_depth or limit cut a list.
+        `affected`: non-test functions and modules that reach the change (name, file, line, kind,
+        possible_callers, distance: the number of calls between the row and the changed code, 0 for the changed
+        function itself); `tests`: test functions (name, file, line, distance, found_by: changed, call or
+        naming_pattern); `unmatched`: the ranges that match no function or class;
+        `truncated`: true when max_depth or limit cut a list.
     """
     definitions = q(DEFINITIONS, files=sorted({change["file"] for change in changes}))
     hits = [_hits(change, definitions) for change in changes]

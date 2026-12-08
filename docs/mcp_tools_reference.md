@@ -306,9 +306,19 @@ Lists cycles of project files that import each other. The scan records `(:File)-
 
 ### 20. `blast_radius`
 **Description:**
-Lists what a change can break: every function that can reach the changed lines through calls, and the tests that exercise any of them. Each range hits the defined functions whose lines overlap it (a decorator counts as part of what it decorates; an outer and an inner function can both be hit). A range inside a class but in none of its methods, or in its `__init__`, hits the class: whatever builds the class is at distance 1. From there the walk follows callers back node by node (never by name), through test helpers too; module-level code is not walked further, and is listed as a `module` row only outside test files. `affected` holds the production functions and modules, each once at its shortest distance, with `possible_callers` counting the unresolved calls of the same name (as in `uncalled_functions`). `tests` holds the test functions, with `found_by` `changed` (a range hit it), `call` (the walk reached it) or the method of a `TESTS` edge to an affected function (one step further). `unmatched` returns the ranges that hit no function or class; `truncated` is true when `max_depth` stopped the walk while callers remained, or `limit` cut a list. The result is a floor: only calls CodeScan is certain of are walked, so a row with `possible_callers` above 0 may have more callers. Line numbers are those of the last scan: rescan after editing.
+Lists what a change can break: the functions that call the changed code, directly or through other functions, and the tests that cover them. You give the changed line ranges in `changes`. Each range is matched to the defined functions whose lines overlap it. A decorator counts as part of the function it decorates, and an outer function and an inner one can both match. A range inside a class but outside all of its methods, or inside its `__init__`, matches the class, so whatever creates that class is at distance 1.
 
-**Parameters:** `changes` (list of `{file, start_line, end_line}`, `file` relative to the scanned root), `max_depth` (int, default 10), `limit` (int, default 200, applied to `affected` and `tests` separately, nearest first)
+From the matched code, the tool follows calls backwards, one caller at a time, using the calls CodeScan recorded and never the name alone. It passes through test helpers too. Code at the top level of a file (outside any function) is not followed further, and is listed as a `module` row only for files that are not tests.
+
+The result has four parts:
+- `affected`: the non-test functions and modules that reach the change, each listed once. `distance` is the number of calls between the row and the changed code (0 is the changed function itself), and each row shows its shortest distance. `possible_callers` counts calls to a function of the same name that CodeScan could not link to a definition.
+- `tests`: the test functions. `found_by` says why a test is listed: `changed` (a changed range is inside the test), `call` (the walk reached it through calls), or the way CodeScan linked the test to an affected function, such as `naming_pattern` (the test's name matches the function's). A linked test is one step further than the function it covers.
+- `unmatched`: the ranges that match no function or class.
+- `truncated`: true when `max_depth` stopped the search while callers remained, or when `limit` shortened a list.
+
+The result is a minimum. CodeScan follows only calls it is sure of, so a row with `possible_callers` above 0 may have more callers. Line numbers come from the last scan, so rescan after editing.
+
+**Parameters:** `changes` (list of `{file, start_line, end_line}`, with `file` relative to the scanned root), `max_depth` (int, default 10: the most steps back along the calls), `limit` (int, default 200: the most rows in `affected` and in `tests`, each counted separately, nearest first)
 
 **Sample Output:**
 ```json
