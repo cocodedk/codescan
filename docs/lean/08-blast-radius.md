@@ -17,25 +17,29 @@ matched by name alone, and `transitive_calls` between two functions it must alre
   `changes` is a list of `{file, start_line, end_line}` line ranges, with `file` relative to the
   scanned root as stored on `File.path`. `max_depth` and `limit` default to new constants in
   `codescan_lib/constants.py` (`BLAST_RADIUS_MAX_DEPTH = 10`, `BLAST_RADIUS_LIMIT = 200`).
+- **Decorators belong to what they decorate.** The scan stores `start_line` on every defined function
+  and class: the line of its first decorator, else its `line`.
 - **Ranges map to functions.** A range hits every defined function in that file whose
-  `line`..`end_line` overlaps it (an outer and an inner function can both be hit). These are the
+  `coalesce(start_line, line)`..`end_line` overlaps it (an outer and an inner function can both be hit). These are the
   changed functions, at distance 0. Example functions count as production code.
 - **The walk follows callers backwards.** From the changed functions, reverse `CALLS` edges are
   followed node by node, never matched by name. The walk goes on through test functions, so a test
   reaching the change through a test helper is found. A range inside a class that hits none of its
   functions (class attributes, or `__init__` when the scan skipped dunder methods, its default) hits the
   class instead, and so does a range in `__init__`: every caller with an `INSTANTIATES` edge to that
-  class is at distance 1. A `File` caller (module-level code)
-  is listed but not walked further.
+  class is at distance 1; a test among them is in `tests` with `found_by` `call` at distance 1. A
+  `File` caller (module-level code) is listed but not walked further.
 - **The tool returns one object:**
   - `affected`: production functions and modules, each once at its shortest distance, with `name`,
     `file`, `line`, `kind` (`function` or `module`; a module's `name` is its path), `distance`, and
     `possible_callers`, the count of unresolved calls (`ReferenceFunction`) with the same simple name,
-    as in `uncalled_functions`. Ordered by distance, then file, then line.
-  - `tests`: test functions, each once, with `name`, `file`, `distance` and `found_by`: `changed` (a
-    range hit it, distance 0), `call` (the walk reached it) or the method of a `TESTS` edge to an
-    affected function. A test's distance is one more than the nearest affected function it calls or is
-    linked to; a test found more than one way takes the first in that order.
+    as in `uncalled_functions`; a module row has `line` 0 and `possible_callers` 0. Ordered by distance,
+    then file, then line.
+  - `tests`: test functions, each once, with `name`, `file`, `line`, `distance` and `found_by`, taken
+    from the first of these ways that finds it: `changed` (a range hit it; distance 0), `call` (the walk
+    reached it, helpers included; its walk distance), or the method of a `TESTS` edge to an affected
+    function (one more than that function's distance, the nearest if several). Ordered by distance, then
+    file, then line.
   - `unmatched`: the input ranges that hit no function or class (unknown file, or lines outside both).
   - `truncated`: true when `max_depth` stopped the walk while callers remained, or when `limit` cut
     `affected` or `tests`. `limit` applies to each list separately, nearest first.
@@ -70,8 +74,11 @@ The suite passes, and a new `tests/test_blast_radius.py` proves (temporary proje
 9. A range in an unscanned file and a range outside any function or class are both returned in `unmatched`.
 10. `max_depth=1` lists only `c` and `b` and sets `truncated`; `limit=1` also sets `truncated`.
 11. An affected function sharing its simple name with an unresolved call has `possible_callers` of 1.
-12. The server's tool list includes `blast_radius`.
-13. Every earlier test still passes. The builder may change any earlier test that pins the exact list of
+12. A range on the decorator line of a decorated function hits that function, not its class.
+13. A test doing `Foo()`, with a range in `Foo`'s class body, is in `tests` with `found_by` `call` at
+    distance 1.
+14. The server's tool list includes `blast_radius`.
+15. Every earlier test still passes. The builder may change any earlier test that pins the exact list of
     server tools, and nothing else in them.
 
 ## Out of scope
