@@ -27,6 +27,8 @@ from codescan_lib import (
     clear_database,
     print_db_info,
 )
+from codescan_lib.constants import LANGUAGES
+from codescan_lib.languages import chosen_languages
 
 
 def main() -> None:
@@ -55,6 +57,9 @@ def main() -> None:
     parser.add_argument('--test-classes', dest='test_classes',
                         default=','.join(test_class_patterns),
                         help='Comma-separated list of test class patterns')
+    parser.add_argument('--languages', dest='languages',
+                        default=','.join(LANGUAGES),
+                        help=f"Languages to scan, separated by commas: {', '.join(LANGUAGES)} (default: all)")
 
     # Output options
     parser.add_argument('--quiet', dest='quiet', action='store_true',
@@ -63,6 +68,10 @@ def main() -> None:
                         help='Increase output verbosity')
 
     args = parser.parse_args()
+    try:
+        languages = chosen_languages(args.languages)
+    except ValueError as error:
+        parser.error(str(error))
 
     # Determine verbosity level
     verbose = args.verbose and not args.quiet
@@ -108,7 +117,8 @@ def main() -> None:
             project_dir,
             session,
             custom_patterns=custom_patterns,
-            verbose=verbose
+            verbose=verbose,
+            languages=languages,
         )
 
         # Print statistics summary

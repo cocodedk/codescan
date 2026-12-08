@@ -91,6 +91,7 @@ INIT_METHOD = "__init__"  # a range in a class's __init__ changes the class too
 LANGUAGE_PYTHON = "python"
 LANGUAGE_JAVASCRIPT = "javascript"
 LANGUAGE_TYPESCRIPT = "typescript"
+LANGUAGES = (LANGUAGE_PYTHON, LANGUAGE_JAVASCRIPT, LANGUAGE_TYPESCRIPT)  # what a scan reads unless told fewer
 PYTHON_EXTENSIONS = (".py",)
 # The tree-sitter grammar that reads each JavaScript and TypeScript extension, in this order, and the files skipped
 GRAMMAR_JAVASCRIPT = "javascript"

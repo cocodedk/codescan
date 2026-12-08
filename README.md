@@ -137,6 +137,20 @@ uv run codescan --quiet
 uv run codescan --verbose
 ```
 
+#### Choosing Languages
+By default, a scan reads Python, JavaScript and TypeScript files. To scan only some of these languages, list them
+after `--languages`, separated by commas. For example, a Django project can leave out the JavaScript copied into
+its `static` folder:
+```bash
+# Only Python files
+uv run codescan --languages python
+
+# Python and TypeScript files
+uv run codescan --languages python,typescript
+```
+Use the names `python`, `javascript` and `typescript`, in any letter case. If a name is misspelled or empty, the
+scanner stops with a message that lists these names, before it clears or changes the database.
+
 #### Visualizing in Neo4j Browser
 - Use the provided `.grass` file for custom node/relationship coloring.
 - Example queries:

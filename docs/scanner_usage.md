@@ -46,6 +46,15 @@ python scanner.py --verbose
 
 These flags are mutually exclusive. If both are provided, quiet mode takes precedence.
 
+### Languages
+```bash
+python scanner.py --languages python,typescript
+```
+
+- `--languages`: The languages to scan, separated by commas: `python`, `javascript`, `typescript`, in any letter
+  case. Without this option, every language is scanned. If a name is misspelled or empty, the scanner stops with a
+  message that lists the allowed names, before it changes the database.
+
 ## Output
 The scanner produces:
 

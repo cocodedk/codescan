@@ -71,6 +71,7 @@ python scanner.py
 python scanner.py --project-dir /path/to/project
 python scanner.py --verbose
 python scanner.py --quiet
+python scanner.py --languages python  # only Python; default: python,javascript,typescript
 ```
 
 ## Neo4j Query Examples
