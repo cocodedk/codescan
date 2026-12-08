@@ -1,6 +1,5 @@
 """blast_radius lists what can reach changed lines through calls, and the tests that exercise it."""
-import subprocess
-import sys
+import asyncio
 
 import pytest
 
@@ -156,6 +155,8 @@ def test_should_find_a_test_that_builds_a_changed_class(session, tmp_path):
 
 
 def test_should_register_the_tool_with_the_server():
-    script = "import asyncio, codescan_mcp_server as s; print([t.name for t in asyncio.run(s.mcp.list_tools())])"
-    listed = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True).stdout
-    assert "'blast_radius'" in listed
+    import codescan_mcp_server  # the server's own import, not this file's, puts the name on it
+    from codescan_lib.mcp_tools.base import mcp
+
+    listed = "blast_radius" in {tool.name for tool in asyncio.run(mcp.list_tools())}
+    assert (codescan_mcp_server.blast_radius is blast_radius, listed) == (True, True)
