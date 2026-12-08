@@ -1,5 +1,7 @@
 """Connect tests to the production code they exercise: by name, by test class and by call.
 
+Names link Python tests to Python code only.
+
 A name that more than one definition carries links to none of them: a missing link is
 acceptable, a false one is not.
 """
@@ -14,6 +16,7 @@ from .constants import (
     TEST_METHOD_NAMING,
 )
 from .graph_batch import LINKS, GraphBatch
+from .languages import in_python_file
 
 Key = tuple[str, str, int]  # name, file, line: what identifies a node
 
@@ -23,10 +26,15 @@ def _by_simple_name(session: Any, label: str, exclude: str) -> dict[str, list[Ke
     found: dict[str, list[Key]] = defaultdict(list)
     for row in session.run(
         f"MATCH (n:{label}) WHERE NOT n:{exclude} AND coalesce(n.is_reference, false) = false "
-        "RETURN n.name AS name, n.file AS file, n.line AS line"
+        f"AND {in_python_file('n')} RETURN n.name AS name, n.file AS file, n.line AS line"
     ):
         found[row["name"].rpartition(".")[2]].append((row["name"], row["file"], row["line"]))
     return found
+
+
+def _python_tests(label: str) -> str:
+    """Query for the tests of a kind that are written in Python: only they link by name."""
+    return f"MATCH (t:{label}) WHERE {in_python_file('t')} RETURN t.name AS name, t.file AS file, t.line AS line"
 
 
 def _name_starts(remainder: str) -> list[str]:
@@ -56,7 +64,7 @@ def function_links(session: Any, prefixes: list[str]) -> list[dict[str, Any]]:
     """Test functions paired with the one production function their name points at."""
     production = _by_simple_name(session, "Function", "TestFunction")
     links: list[dict[str, Any]] = []
-    for test in session.run("MATCH (t:TestFunction) RETURN t.name AS name, t.file AS file, t.line AS line"):
+    for test in session.run(_python_tests("TestFunction")):
         remainder = _prefix_remainder(test["name"].rpartition(".")[2], prefixes)
         longest = next((n for n in _name_starts(remainder) if n in production), "") if remainder else ""
         links += _link(test, _only(production[longest]) if longest else None)
@@ -77,7 +85,7 @@ def class_links(session: Any, patterns: list[str]) -> list[dict[str, Any]]:
     """Test classes paired with the one production class their name points at."""
     production = _by_simple_name(session, "Class", "TestClass")
     links: list[dict[str, Any]] = []
-    for test in session.run("MATCH (t:TestClass) RETURN t.name AS name, t.file AS file, t.line AS line"):
+    for test in session.run(_python_tests("TestClass")):
         links += _link(test, _only(production.get(tested_class_name(test["name"], patterns), [])))
     return links
 

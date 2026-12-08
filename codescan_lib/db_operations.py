@@ -4,6 +4,8 @@ from neo4j import Driver, GraphDatabase, Session
 
 from .constants import (
     COLOR_FILE_CONTAINS,
+    FILE_TYPE_EXAMPLE,
+    FILE_TYPE_TEST,
     NEO4J_HOST,
     NEO4J_PASSWORD,
     NEO4J_URI,
@@ -68,6 +70,27 @@ def ensure_indexes(session: Session) -> None:
     """Create the indexes a scan's lookups need, if they are missing."""
     for statement in INDEXES:
         session.run(statement)
+
+
+def write_file_node(session: Session, rel_path: str, file_type: str, language: str) -> None:
+    """Create the File node, labelled TestFile or ExampleFile by its type, and reset its recorded imports."""
+    labels = {FILE_TYPE_TEST: ":File:TestFile", FILE_TYPE_EXAMPLE: ":File:ExampleFile"}.get(file_type, ":File")
+    session.run(
+        f"""
+        MERGE (f{labels} {{
+            path: $path,
+            type: $type,
+            is_test: $is_test,
+            is_example: $is_example
+        }})
+        SET f.import_refs = [], f.language = $language
+        """,
+        path=rel_path,
+        type=file_type,
+        is_test=file_type == FILE_TYPE_TEST,
+        is_example=file_type == FILE_TYPE_EXAMPLE,
+        language=language,
+    )
 
 
 def link_file_contents(session: Session, rel_path: str) -> None:

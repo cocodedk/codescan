@@ -8,10 +8,11 @@ from .analyzer_scope import ScopeMixin
 from .bindings import scan_module
 from .call_names import deferred_nodes, import_origins, keeps_class
 from .complexity import mark_complexity
-from .constants import COLOR_CLASS_CONTAINS, SCOPE_CLASS, SCOPE_FUNCTION, SCOPE_MODULE
+from .constants import SCOPE_CLASS, SCOPE_FUNCTION, SCOPE_MODULE
 from .coverage_links import link_tests
+from .definition_writes import DefinitionWriter
 from .forwarders import mark_forwarder
-from .graph_batch import LINKS, NODES, GraphBatch
+from .graph_batch import GraphBatch
 from .stats_collector import StatsCollector
 from .utils import first_line, is_example_file, node_span
 
@@ -56,14 +57,7 @@ class CodeAnalyzer(CallsMixin, ConstantsMixin, ImportsMixin, ScopeMixin):
         self.stats: StatsCollector = (
             stats_collector if stats_collector is not None else StatsCollector()
         )
-
-    def _labels(self, kind: str) -> str:
-        """Neo4j labels for a Class or Function node, by the kind of file it lives in."""
-        if self.is_test_file:
-            return f":{kind}:Test:Test{kind}"
-        if self.is_example_file:
-            return f":{kind}:Example:Example{kind}"
-        return f":{kind}"
+        self.definitions = DefinitionWriter(self.batch, self.stats, is_test_file, self.is_example_file)
 
     def _visit_all(self, nodes: list[Any]) -> None:
         for child in nodes:
@@ -80,21 +74,8 @@ class CodeAnalyzer(CallsMixin, ConstantsMixin, ImportsMixin, ScopeMixin):
 
     def visit_ClassDef(self, node: ast.ClassDef) -> None:
         """Queue a Class node, then visit the class body in its own scope."""
-        line, end_line, length = node_span(node)
-        self.stats.register_class(
-            name=node.name,
-            file_path=self.file_path,
-            line=line,
-            is_test=self.is_test_file,
-            is_example=self.is_example_file,
-        )
-        self.batch.add(
-            NODES,
-            f"UNWIND $rows AS row MERGE (c{self._labels('Class')} "
-            "{name: row.name, file: $file, line: row.line, start_line: row.start_line, end_line: row.end_line, "
-            "length: row.length, nested: row.nested, plain: row.plain})",
-            name=node.name, line=line, start_line=first_line(node), end_line=end_line, length=length,
-            nested=self.current_scope != SCOPE_MODULE,
+        self.definitions.add_class(
+            node.name, node_span(node), first_line(node), nested=self.current_scope != SCOPE_MODULE,
             plain=keeps_class(node.decorator_list, self.external_names - self.blocked_names, self.origins),
         )
 
@@ -120,43 +101,10 @@ class CodeAnalyzer(CallsMixin, ConstantsMixin, ImportsMixin, ScopeMixin):
             self.record_skipped_imports(node)
             return
 
-        line, end_line, length = node_span(node)
+        line = node.lineno
         owner = self.current_class if self.current_scope == SCOPE_CLASS else None
-        full_name = f"{owner}.{name}" if owner else name
-
-        self.stats.register_function(
-            name=full_name,
-            file_path=self.file_path,
-            line=line,
-            is_test=self.is_test_file,
-            is_reference=False,
-            length=length,
-        )
-
-        labels = self._labels("Function")
-        if name == "main":
-            labels += ":MainFunction"
-        if owner:
-            labels += ":ClassFunction"
-
-        self.batch.add(
-            NODES,
-            f"""UNWIND $rows AS row
-            MERGE (f{labels} {{name: row.name, file: $file, is_reference: false,
-                               line: row.line, start_line: row.start_line, end_line: row.end_line,
-                               length: row.length, parent_line: row.parent_line}})""",
-            name=full_name, line=line, start_line=first_line(node), end_line=end_line, length=length,
-            parent_line=self.current_function_line,
-        )
-        if owner:
-            self.batch.add(
-                LINKS,
-                """UNWIND $rows AS row
-                MATCH (c:Class {name: row.class_name, file: $file})
-                MATCH (f:Function {name: row.func_name, file: $file, line: row.line, is_reference: false})
-                MERGE (c)-[:CONTAINS {color: $color}]->(f)""",
-                color=COLOR_CLASS_CONTAINS, class_name=owner, func_name=full_name, line=line,
-            )
+        full_name = self.definitions.add_function(
+            name, owner, node_span(node), first_line(node), self.current_function_line)
 
         # Decorators, defaults and annotations run in the enclosing scope; the body in the function's
         self._visit_all([*node.decorator_list, node.args])
