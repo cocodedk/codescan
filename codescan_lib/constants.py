@@ -75,3 +75,12 @@ STAT_TEST_CLASSES = "test_classes"
 CLASS_PRESERVING_DECORATORS = {
     "dataclasses.dataclass", "functools.total_ordering", "typing.final", "typing.runtime_checkable", "enum.unique",
 }
+
+# blast_radius: how many caller steps the walk takes, and how many rows each list keeps
+BLAST_RADIUS_MAX_DEPTH = 10
+BLAST_RADIUS_LIMIT = 200
+# What an affected row is (`kind`), and how a test whose own lines changed was found (`found_by`)
+KIND_FUNCTION = "function"
+KIND_MODULE = "module"
+FOUND_BY_CHANGED = "changed"
+INIT_METHOD = "__init__"  # a range in a class's __init__ changes the class too
