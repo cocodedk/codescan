@@ -21,6 +21,7 @@ FOO_INIT = "class Foo:\n    def __init__(self):\n        self.x = 1\n\ndef make(
 DECORATED_METHOD = "class Foo:\n    @staticmethod\n    def m():\n        return 1\n\ndef make():\n    return Foo()\n"
 DECORATED_CLASS = "from dataclasses import dataclass\n\n@dataclass\nclass Foo:\n    x: int = 1\n\ndef make():\n    return Foo()\n"
 TEST_FILE = "tests/test_m.py"
+CALLS_A = "from m import a\n\ndef test_runs():\n    assert a()\n"
 
 
 def scan(session, root, files, skip_dunder_methods=True):
@@ -80,14 +81,12 @@ def test_should_list_what_builds_a_class_when_its_init_changes(session, tmp_path
 
 
 def test_should_list_a_test_that_reaches_the_change_through_calls(session, tmp_path):
-    files = {"m.py": CHAIN, TEST_FILE: "from m import a\n\ndef test_runs():\n    assert a()\n"}
-    result = radius(session, tmp_path, files, change("m.py", 2))
+    result = radius(session, tmp_path, {"m.py": CHAIN, TEST_FILE: CALLS_A}, change("m.py", 2))
     assert result["tests"] == [found_test("test_runs", 3, 3, TEST_METHOD_CALL)]
 
 
 def test_should_keep_tests_out_of_affected(session, tmp_path):
-    files = {"m.py": CHAIN, TEST_FILE: "from m import a\n\ndef test_runs():\n    assert a()\n"}
-    result = radius(session, tmp_path, files, change("m.py", 2))
+    result = radius(session, tmp_path, {"m.py": CHAIN, TEST_FILE: CALLS_A}, change("m.py", 2))
     assert affected(result) == [("c", 0), ("b", 1), ("a", 2)]
 
 
