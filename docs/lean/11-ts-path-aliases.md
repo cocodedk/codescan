@@ -17,8 +17,10 @@ unresolved. Starts from `main` after spec 10 is merged.
   A relative `extends` is followed for both settings, the extending file winning; an `extends` naming a
   package is ignored.
 - **Aliases resolve like relative imports.** A specifier matching a `paths` pattern (`@/*`, or an exact
-  key) tries each listed target in order, with `*` replaced and the target taken from `baseUrl` (or from
-  the config's directory without one), using spec 10's extension and `index` lookup. With `baseUrl` set,
+  key) tries each listed target in order, with `*` replaced, using spec 10's extension and `index`
+  lookup. As in TypeScript, targets are taken from `baseUrl` when one is in effect, else from the
+  directory of the config that declares `paths`, which may be an extended base config, not the
+  importer's nearest config. With `baseUrl` set,
   a bare specifier that is a project path (`components/Button`) also resolves from it.
 - **Everything built on imports follows.** Calls, `new`, re-exports and `IMPORTS_MODULE` edges use the
   alias resolution the same way they use relative paths.
@@ -38,9 +40,11 @@ The suite passes, and a new `tests/test_js_path_aliases.py` proves (temporary pr
 3. A target list `["./src/*", "./shared/*"]` resolves to `shared/` when `src/` lacks the file.
 4. `"baseUrl": "src"` resolves `import { f } from 'lib/f'` to `src/lib/f.ts`.
 5. A `tsconfig.json` that `extends` `./tsconfig.base.json` uses the base file's `paths`.
-6. In `apps/web` and `apps/admin`, each with its own config mapping `@/*`, `@/x` resolves inside each app.
-7. `import React from 'react'` still adds no edge.
-8. Every earlier test still passes.
+6. `apps/web/tsconfig.json` extending `../../configs/tsconfig.base.json`, whose `paths` maps `@/*` to
+   `["../src/*"]` with no `baseUrl`, resolves `@/f` to the root `src/f.ts`.
+7. In `apps/web` and `apps/admin`, each with its own config mapping `@/*`, `@/x` resolves inside each app.
+8. `import React from 'react'` still adds no edge.
+9. Every earlier test still passes.
 
 ## Out of scope
 

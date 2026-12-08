@@ -16,6 +16,9 @@ Starts from `main` after spec 11 is merged.
   a `Function` named by the variable: `const Button = memo(function Button() {})` and
   `const Button = memo((props) => ...)` both give `Button`. Under `export default` without a variable it
   takes the inner function's name, else `default`. The wrapper names are constants.
+- **Wrapping an existing component adds no node.** `const Fast = memo(Button)`, `forwardRef(Button)` and
+  `export default memo(Button)` make `Fast`, or the default export, another name for `Button`: a call,
+  JSX element or import through it links to `Button`.
 - **A JSX element is a call.** An element whose tag starts with an uppercase letter (`<Button>`,
   `<Button />`) is a call of that name by the enclosing named function, else the file, stored as `CALLS`
   with a new `kind` constant `jsx` and resolved exactly like `Button()` (same file, imports, re-exports,
@@ -47,7 +50,9 @@ The suite passes, and a new `tests/test_react_components.py` proves (temporary p
 8. `items.map(i => <Row />)` inside `List` gives `List` the edge to `Row`.
 9. A component used only in JSX is not in `uncalled_functions`.
 10. `function Button({ Icon }) { return <Icon /> }` with an imported `Icon` gives no edge to it.
-11. Every earlier test still passes.
+11. `const Fast = memo(Button)` adds no node, and `<Fast />` links to `Button`; a file importing the
+    default of a file doing `export default memo(Button)` and rendering it links to `Button` too.
+12. Every earlier test still passes.
 
 ## Out of scope
 

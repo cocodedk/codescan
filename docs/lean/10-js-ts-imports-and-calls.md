@@ -14,12 +14,21 @@ tools and `blast_radius` see nothing between them. Starts from `main` after spec
   namespace (`import * as ns from './a'`), re-exports (`export { f } from './a'`,
   `export * from './a'`) and a file's own exports (named and `default`). `import type` and
   `export type` add nothing.
+- **Each file gets an export map.** The existing Python `Exporters` cannot express aliases, defaults or
+  re-exports, so JavaScript and TypeScript files get their own map from each exported name to either a
+  definition in the file (`export { g as h }` maps `h` to `g`; `export default Button` and
+  `export default function Button` map `default` to `Button`; an anonymous default maps to `default`),
+  or a name in another file (`export { f } from './a'`), plus the files re-exported whole
+  (`export * from './a'`). An import looks up its imported name (`g` in `import { g as h }`) in that map.
 - **Relative specifiers resolve to project files.** A specifier starting with `./` or `../` resolves from
   the importing file: the exact path, then each extension of spec 09 in its order, then `index` with each
   extension in that directory. A `.js` specifier with no such file tries `.ts` and `.tsx`. Bare specifiers
   (`react`, `lodash`) are packages and resolve to nothing.
 - **Module edges.** Each resolved import, re-export included, adds `(:File)-[:IMPORTS_MODULE {line}]->(:File)`,
-  so `import_cycles` covers JavaScript and TypeScript.
+  so `import_cycles` covers JavaScript and TypeScript. `resolve_imports` deletes and rebuilds every
+  `IMPORTS_MODULE` edge at the end of a scan, so JavaScript imports are queued on the file and rebuilt
+  there too, never written only once. Module resolution and the export maps are ready inside
+  `finalize_graph` before `resolve_calls` runs.
 - **Calls resolve, with the existing `CALLS` and `INSTANTIATES` edges and `kind` values:**
   - `f()`: a function in scope in the same file (nested first, as in Python), else the imported binding,
     followed through re-exports and barrel `index` files to its definition;
@@ -59,7 +68,9 @@ The suite passes, and a new `tests/test_js_calls.py` proves (temporary projects,
 10. `a.ts` and `b.ts` importing each other show in `import_cycles`.
 11. A JavaScript `run()` with `run` defined only in a Python file stays unresolved.
 12. `function g(f) { f() }` and `function g({ f }) { f() }` with `f` imported leave the call unresolved.
-13. Every earlier test still passes.
+13. `import { h } from './a'` with `a.ts` doing `function g() {}; export { g as h }` links `h()` to `g`.
+14. Scanning the same project twice leaves the same `IMPORTS_MODULE` edges, none duplicated or lost.
+15. Every earlier test still passes.
 
 ## Out of scope
 

@@ -18,8 +18,10 @@ specs add imports, calls, React and tests. Starts from `main`.
   join `IGNORE_DIRS`. The extensions and grammars are constants.
 - **Files know their language.** Every `File` node gets `language`: `python`, `javascript` or
   `typescript` (constants), Python files included.
-- **Functions and classes become nodes, in the shapes Python uses** (`name`, `file`, `line`, `end_line`,
-  `length`, `parent_line`, the test and example labels by the existing file rules):
+- **Functions and classes become nodes, in the shapes Python uses**: every property and label the Python
+  analyzer writes and later passes match on (`name`, `file`, `line`, `end_line`, `length`, `parent_line`,
+  `is_reference: false` on functions, `nested` and `plain` on classes with their Python meaning, the
+  test and example labels by the existing file rules):
   - function declarations (`async` and generators included), `export default function`; an anonymous
     `export default function () {}` or `export default () => …` is named `default`;
   - an arrow function or function expression assigned directly to a `const`, `let` or `var`, named by the
@@ -67,4 +69,5 @@ The suite passes, and a new `tests/test_js_definitions.py` proves (temporary pro
 ## Out of scope
 
 Imports and calls (spec 10), path aliases (11), React (12, 13), JavaScript tests (14), CommonJS
-`module.exports` shapes, Vue and Svelte files, and decorators.
+`module.exports` shapes, Vue and Svelte files, decorators, and `pass_through_functions` for JavaScript
+(its forwarder properties stay Python only).
