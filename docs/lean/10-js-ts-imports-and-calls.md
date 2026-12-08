@@ -6,7 +6,7 @@ gate: bash scripts/gate.sh tests/test_js_calls.py
 ## What the owner wants
 
 Spec 09 records what JavaScript and TypeScript files define; without calls, the call graph, the coverage
-tools and `blast_radius` see nothing between them. Starts from `main` after spec 09 is merged.
+tools and `blast_radius` see nothing between them. Starts from `main` after spec 09b is merged.
 
 ## What changes
 

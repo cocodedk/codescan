@@ -20,7 +20,9 @@ claim that CodeScan reads only Python. Starts from `main` after specs 08 and 14 
   the "Out of scope" sections of specs 09–14), the `pyproject.toml` description, `llms.txt`,
   `docs/index.html`, `docs/fa/index.html` (in Persian), `docs/product-description.md`,
   `docs/mcp_tools_reference.md`, `docs/test_coverage_detection.md` (the JavaScript test patterns), the
-  `scanner.py` docstring and `--help` text, and the project `CLAUDE.md` opening line. The builder greps
+  `scanner.py` docstring and `--help` text, the project `CLAUDE.md` opening line, and the social card:
+  `docs/og-image.html` (its stack line and subtitle) and `docs/og.png` re-rendered from it at 1200×630
+  with headless Chromium, as in commit `3ddb540`. The builder greps
   every file type for `Python` and changes only claims about what the scanner reads. New wording is
   written for a first-time user.
 

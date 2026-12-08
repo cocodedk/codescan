@@ -14,8 +14,9 @@ specs add imports, calls, React and tests. Starts from `main`.
 - **A parser for JavaScript and TypeScript.** New dependencies `tree-sitter`, `tree-sitter-javascript` and
   `tree-sitter-typescript` (prebuilt wheels, no Node needed), in `pyproject.toml` and `uv.lock`. The scan
   reads `.js`, `.mjs`, `.cjs` and `.jsx` with the JavaScript grammar, `.ts`, `.mts` and `.cts` with the
-  TypeScript grammar, and `.tsx` with the TSX grammar. `.d.ts` files are skipped. `.next` and `coverage`
-  join `IGNORE_DIRS`. The extensions and grammars are constants.
+  TypeScript grammar, and `.tsx` with the TSX grammar. `.d.ts` files and minified files (`*.min.js`,
+  `*.min.mjs`, `*.min.cjs`) are skipped. `.next` and `coverage` join `IGNORE_DIRS`. The extensions,
+  grammars and skip patterns are constants.
 - **Files know their language.** Every `File` node gets `language`: `python`, `javascript` or
   `typescript` (constants), Python files included.
 - **Functions and classes become nodes, in the shapes Python uses**: every property and label the Python
@@ -60,14 +61,15 @@ The suite passes, and a new `tests/test_js_definitions.py` proves (temporary pro
    the same branches.
 8. A file in a test directory gets the test labels on its functions.
 9. A `.ts` file with a syntax error still yields the functions before the error.
-10. A Python `run()` and a Python `test_compute` link to nothing when `run` and `compute` are defined only
+10. `static/js/jquery.min.js` is not scanned, and `static/js/app.js` is.
+11. A Python `run()` and a Python `test_compute` link to nothing when `run` and `compute` are defined only
     in a `.js` file.
-11. `export default () => {}` is a function named `default`.
-12. Every earlier test still passes. The builder may change any earlier test that pins the exact default
+12. `export default () => {}` is a function named `default`.
+13. Every earlier test still passes. The builder may change any earlier test that pins the exact default
     `IGNORE_DIRS`, and nothing else in them.
 
 ## Out of scope
 
-Imports and calls (spec 10), path aliases (11), React (12, 13), JavaScript tests (14), CommonJS
+Choosing languages (spec 09b), imports and calls (spec 10), path aliases (11), React (12, 13), JavaScript tests (14), CommonJS
 `module.exports` shapes, Vue and Svelte files, decorators, and `pass_through_functions` for JavaScript
 (its forwarder properties stay Python only).
