@@ -109,6 +109,7 @@ SKIPPED_FILE_PATTERNS = ("*.d.ts", "*.min.js", "*.min.mjs", "*.min.cjs")  # type
 JS_NAME_FIELD = "name"
 JS_PROPERTY_FIELD = "property"  # a JavaScript class field's name (TypeScript calls it `name`)
 JS_BODY_FIELD = "body"
+JS_PARAMETERS_FIELD = "parameters"  # absent on a one-identifier arrow such as `x => x`
 JS_OPERATOR_FIELD = "operator"
 JS_FUNCTION_DECLARATIONS = ("function_declaration", "generator_function_declaration")
 JS_ARROW = "arrow_function"  # the only function value a class field makes a method

@@ -28,6 +28,11 @@ def test_should_not_link_a_python_test_class_to_a_javascript_class(session, tmp_
     assert rows(session, "MATCH (t)-[:TESTS]->(c) RETURN t.name, c.name") == set()
 
 
+def test_should_not_link_a_javascript_test_class_to_a_python_class(session, tmp_path):
+    scan_project(session, tmp_path, {"m.py": "class Foo: pass\n", "tests/lib.js": "class TestFoo {}\n"})
+    assert rows(session, "MATCH (t)-[:TESTS]->(c) RETURN t.name, c.name") == set()
+
+
 # These two run last in the JavaScript tests: test_neo4j_graph_queries reads the call edges they leave behind
 def test_should_resolve_a_python_import_to_the_python_module_of_the_same_name(session, tmp_path):
     scan(session, tmp_path, SHADOWED)

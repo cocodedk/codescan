@@ -52,3 +52,14 @@ def test_should_not_count_branches_of_a_named_inner_function_or_class(session, t
 def test_should_measure_a_concise_arrow_body(session, tmp_path):
     scan_project(session, tmp_path, {"m.js": "const h = (a, b) => a && b;\n"})
     assert measures(session)["h"] == (2, 0)
+
+
+def test_should_count_branches_of_a_default_parameter_toward_its_function(session, tmp_path):
+    scan_project(session, tmp_path, {"m.js": "function f(x = a || b) {}\n"})
+    assert measures(session)["f"][0] == 2
+
+
+def test_should_take_the_deeper_nesting_of_the_parameters_and_the_body(session, tmp_path):
+    source = "function f(cb = () => { if (a) { if (b) {} } }) { if (c) {} }\n"
+    scan_project(session, tmp_path, {"m.js": source})
+    assert measures(session)["f"][1] == 2
