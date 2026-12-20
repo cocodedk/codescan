@@ -3,7 +3,7 @@
 > Repository: https://github.com/cocodedk/codesacan
 > Website: https://codescan.cocode.dk/
 > Author: Babak Bandpey (https://cocode.dk)
-> License: Apache-2.0
+> License: MITNC-1.0
 
 ## Project Overview
 Static Python code analyzer with Neo4j integration for code relationship mapping. Parses Python AST and stores classes, functions, call graphs in Neo4j graph database.
